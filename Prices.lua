@@ -145,7 +145,7 @@ API.RegisterExtension({
                 ns.SetSwitch("rowPrices", on)
                 RefreshRows()
             end, L["OPT_ROW_PRICE_TIP"])
-        box:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -8)
+        box:SetPoint("TOPLEFT", below, "BOTTOMLEFT", -8, -8)   -- its label under the title's first letter
     end,
 })
 
