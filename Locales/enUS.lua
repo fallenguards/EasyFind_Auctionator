@@ -19,6 +19,7 @@ L["PRICE_KIND"] = "Auction price"
 L["PRICE_AGE_TODAY"] = "scanned today"
 L["PRICE_AGE_ONE"] = "scanned yesterday"
 L["PRICE_AGE_FMT"] = "scanned %d days ago"
+L["SOURCE_PRICE_FMT"] = "Auction price %s"
 
 L["CREATE_LIST"] = "Create shopping list"
 L["CREATE_LIST_SUB"] = "Create a new shopping list"

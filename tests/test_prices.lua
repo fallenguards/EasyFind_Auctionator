@@ -15,6 +15,8 @@ Auctionator = { API = { v1 = {
 local sources, searches, refreshed = {}, {}, {}
 EasyFind = { API = {
     VERSION = 1,
+    MINOR = 13,
+    RegisterItemSources = function(id, fn) sources["page:" .. id] = fn end,
     RegisterExtension = function() end,
     RegisterRowDecorator = function() end,
     RegisterPriceSource = function(id, def) sources[id] = def end,
@@ -99,6 +101,15 @@ check("theHouse_onlyWhenItsWindowIsInSight", function()
     AuctionHouseFrame, AuctionFrame = nil, Frame(true, 1)
     eq(HouseInSight(), true, "the classic house")
     AuctionFrame = nil
+end)
+
+check("theSourcesPage_thePriceAndItsAge_aCoinAtTheRight", function()
+    local rows = sources["page:auctionator"](2589, "Linen Cloth")
+    eq(#rows, 1, "one line")
+    eq(rows[1].name, "SOURCE_PRICE_FMT")
+    eq(rows[1].note, "PRICE_AGE_TODAY", "how old")
+    eq(rows[1].icon, "Interface\\Icons\\INV_Misc_Coin_01", "a coin at the right")
+    eq(sources["page:auctionator"](4306, "Rough Stone"), nil, "never scanned: no section")
 end)
 
 print(("%d passed, %d failed"):format(pass, fail))

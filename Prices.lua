@@ -11,6 +11,7 @@ local IsAddOnLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
 if not (IsAddOnLoaded and IsAddOnLoaded("Auctionator")) then return end
 local KEY = "auctionator"
 local ICON = "Interface\\AddOns\\EasyFind_Auctionator\\tag"
+local COIN_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 ns.KEY = KEY
 
 local C_Item = C_Item
@@ -114,6 +115,15 @@ local function RowMenu(row)
     return rows
 end
 
+-- ==== an item's sources page =================================================
+
+-- The auction house as a place to get the item: the last scanned price.
+local function SourceRows(itemID)
+    local price = ns.AuctionPrice(nil, itemID)
+    if not price then return nil end
+    return { { name = sformat(L["SOURCE_PRICE_FMT"], ns.Coins(price)), note = AgeNote(nil, itemID), icon = COIN_ICON } }
+end
+
 local function RefreshRows()
     if API.RefreshRowDecorations then API.RefreshRowDecorations() end
     if API.RefreshPrices then API.RefreshPrices(KEY) end
@@ -162,6 +172,8 @@ events:SetScript("OnEvent", function(self, event)
                 API.RegisterPriceSource(KEY, { label = L["EXT_NAME"], sources = { { key = "auction", label = L["PRICE_KIND"] } },
                     price = function(_, itemID, link) return ns.AuctionPrice(link, itemID), AgeNote(link, itemID) end })
             end
+            -- Text lines on the sources page came in MINOR 13.
+            if API.RegisterItemSources and (API.MINOR or 0) >= 13 then API.RegisterItemSources(KEY, SourceRows) end
             if A.onUpdate then A.onUpdate(ADDON, OnPricesChanged) end
         else
             ns.Print(L["NOT_READY_PRICES"])
