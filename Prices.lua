@@ -66,6 +66,8 @@ local function Bind()
     if type(v1.RegisterForDBUpdate) == "function" then A.onUpdate = v1.RegisterForDBUpdate end
     if type(v1.GetAuctionAgeByItemID) == "function" then A.ageByID = v1.GetAuctionAgeByItemID end
     if type(v1.GetAuctionAgeByItemLink) == "function" then A.ageByLink = v1.GetAuctionAgeByItemLink end
+    if type(v1.GetDisenchantPriceByItemID) == "function" then A.deByID = v1.GetDisenchantPriceByItemID end
+    if type(v1.GetDisenchantPriceByItemLink) == "function" then A.deByLink = v1.GetDisenchantPriceByItemLink end
     return true
 end
 
@@ -74,6 +76,14 @@ end
 function ns.AuctionPrice(link, itemID)
     if link and A.byLink then return A.byLink(ADDON, link) end
     if itemID and A.byID then return A.byID(ADDON, itemID) end
+    return nil
+end
+
+-- What disenchanting the item brings at the auction house, for EasyFind's
+-- net worth; nil for an item that does not disenchant.
+local function DisenchantPrice(link, itemID)
+    if link and A.deByLink then return A.deByLink(ADDON, link) end
+    if itemID and A.deByID then return A.deByID(ADDON, itemID) end
     return nil
 end
 
@@ -169,8 +179,13 @@ events:SetScript("OnEvent", function(self, event)
                 API.RegisterRowDecorator({ id = KEY, slot = "price", label = L["DECORATOR_LABEL"], text = RowPrice, menu = RowMenu })
             end
             if API.RegisterPriceSource then
-                API.RegisterPriceSource(KEY, { label = L["EXT_NAME"], sources = { { key = "auction", label = L["PRICE_KIND"] } },
-                    price = function(_, itemID, link) return ns.AuctionPrice(link, itemID), AgeNote(link, itemID) end })
+                local kinds = { { key = "auction", label = L["PRICE_KIND"] } }
+                if A.deByID or A.deByLink then kinds[2] = { key = "disenchant", label = L["PRICE_DISENCHANT"] } end
+                API.RegisterPriceSource(KEY, { label = L["EXT_NAME"], sources = kinds,
+                    price = function(kind, itemID, link)
+                        if kind == "disenchant" then return DisenchantPrice(link, itemID) end
+                        return ns.AuctionPrice(link, itemID), AgeNote(link, itemID)
+                    end })
             end
             -- Text lines on the sources page came in MINOR 13.
             if API.RegisterItemSources and (API.MINOR or 0) >= 13 then API.RegisterItemSources(KEY, SourceRows) end

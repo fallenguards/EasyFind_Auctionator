@@ -16,6 +16,7 @@ L["OPT_ROW_PRICE"] = "Price on item rows"
 L["OPT_ROW_PRICE_TIP"] = "The last scanned auction price at the right of each item row."
 
 L["PRICE_KIND"] = "Auction price"
+L["PRICE_DISENCHANT"] = "Disenchant value"
 L["PRICE_AGE_TODAY"] = "scanned today"
 L["PRICE_AGE_ONE"] = "scanned yesterday"
 L["PRICE_AGE_FMT"] = "scanned %d days ago"

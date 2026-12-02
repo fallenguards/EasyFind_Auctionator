@@ -10,6 +10,7 @@ Auctionator = { API = { v1 = {
     GetAuctionAgeByItemID = function(_, id) return ages[id] end,
     GetAuctionAgeByItemLink = function(_, link) return ages[tonumber(link:match("item:(%d+)"))] end,
     RegisterForDBUpdate = function(_, fn) updates[#updates + 1] = fn end,
+    GetDisenchantPriceByItemID = function(_, id) return id == 7005 and 4000 or nil end,
 } } }
 
 local sources, searches, refreshed = {}, {}, {}
@@ -57,7 +58,7 @@ print("== AuctionatorPrices ==")
 check("thePriceSource_oneKind_itsPriceAndAge", function()
     local def = sources.auctionator
     eq(def and def.label, "EXT_NAME", "offered under the extension's name")
-    eq(#def.sources, 1)
+    eq(#def.sources, 2, "the auction price, then the disenchant value")
     eq(def.sources[1].key, "auction")
     local copper, note = def.price("auction", 2589, nil)
     eq(copper, 125, "by the id with no link")
@@ -68,6 +69,14 @@ check("thePriceSource_oneKind_itsPriceAndAge", function()
     copper, note = def.price("auction", 4306, nil)
     eq(copper, nil, "never scanned: no price")
     eq(note, nil)
+end)
+
+-- EasyFind's net worth reads the disenchant kind; nil for what does not.
+check("thePriceSource_aDisenchantKind", function()
+    local def = sources.auctionator
+    eq(def.sources[2].key, "disenchant")
+    eq(def.price("disenchant", 7005, nil), 4000)
+    eq(def.price("disenchant", 2589, nil), nil, "no disenchant: no price")
 end)
 
 check("aScan_redrawsTheListsPrices", function()
