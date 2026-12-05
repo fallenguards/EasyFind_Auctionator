@@ -5,8 +5,8 @@
 ## Version: 1.1.3
 ## X-Curse-Project-ID: 1772197
 ## IconTexture: Interface\AddOns\EasyFind\textures\SpyglassMinimap
-## Group: EasyFind_Auctionator
-## Category: EasyFind Extensions
+## Group: EasyFind
+## Category: UI
 ## Dependencies: EasyFind
 ## OptionalDeps: Auctionator
 ## SavedVariables: EasyFindAuctionatorDB
