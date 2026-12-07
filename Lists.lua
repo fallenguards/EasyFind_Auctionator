@@ -182,6 +182,67 @@ function ns.AddToListRows(name, exceptList, raw, itemID)
     return rows
 end
 
+-- ==== a crate's parts =======================================================
+
+-- A crate filled from a list ("- 8 Iron Strut" lines under its Use, a
+-- Waylaid Crate, 2026-12-07): its parts, each name and count; nil for any
+-- other item.
+function ns.CrateParts(itemID)
+    local get = C_TooltipInfo and C_TooltipInfo.GetItemByID
+    local ok, data = false, nil
+    if get and itemID then ok, data = pcall(get, itemID) end
+    if not (ok and type(data) == "table" and type(data.lines) == "table") then return nil end
+    local parts = {}
+    for _, line in ipairs(data.lines) do
+        local text = type(line.leftText) == "string" and line.leftText or ""
+        for piece in text:gmatch("[^\n]+") do
+            local count, name = piece:match("^%s*%-%s*(%d+)%s+(.-)%s*$")
+            if count and name ~= "" then parts[#parts + 1] = { name = name, count = tonumber(count) } end
+        end
+    end
+    return #parts > 0 and parts or nil
+end
+
+-- Every part onto a list at its count, those on it already left as they are.
+local function AddPartsToList(listName, parts, crateName)
+    local items = HasList(listName) and Items(listName) or {}
+    local have, added = {}, 0
+    for i = 1, #items do have[items[i]] = true end
+    for _, part in ipairs(parts) do
+        local raw = S.toString(ADDON, { searchString = part.name, isExact = true, quantity = part.count })
+        if not have[raw] then
+            items[#items + 1], have[raw], added = raw, true, added + 1
+        end
+    end
+    S.create(ADDON, listName, items)
+    ns.Print(sformat(L["PARTS_ADDED_FMT"], added, crateName, listName))
+end
+
+function ns.NewListWithParts(parts, crateName)
+    if not S.ready then return end
+    API.ShowDialog({
+        text = L["DIALOG_NEW_LIST"], acceptText = L["DIALOG_CREATE"], hasEditBox = true,
+        onAccept = function(value)
+            value = value and strtrim(value) or ""
+            if value ~= "" then AddPartsToList(value, parts, crateName) end
+        end,
+    })
+end
+
+-- The flyout for a crate: each list, then a new one, taking all its parts.
+function ns.AddPartsRows(parts, crateName)
+    if not S.ready then return nil end
+    local rows = {}
+    EachList(function(listName)
+        rows[#rows + 1] = { kind = "action", label = listName,
+                            onClick = function() AddPartsToList(listName, parts, crateName) end }
+    end)
+    if #rows > 0 then rows[#rows + 1] = { kind = "separator" } end
+    rows[#rows + 1] = { kind = "action", label = L["MENU_NEW_LIST"],
+                        onClick = function() ns.NewListWithParts(parts, crateName) end }
+    return rows
+end
+
 -- ==== the list as a note ====================================================
 
 -- Each list opens as a checklist note in EasyFind's Notes: the note follows
@@ -488,10 +549,16 @@ if API.RegisterAddTarget then
         end,
         rows = function(row)
             if row.raw and row.listName then return ns.AddToListRows(row.name, row.listName, row.raw) end
+            local parts = ns.CrateParts(row.itemID)
+            if parts then return ns.AddPartsRows(parts, RowName(row)) end
             return ns.AddToListRows(RowName(row), nil, nil, row.itemID)
         end,
         -- The entry's own click: a new list (the lists open on hover).
-        onClick = function(row) ns.NewListWith(RowName(row), row.listName and row.raw or nil, row.itemID) end,
+        onClick = function(row)
+            local parts = not row.listName and ns.CrateParts(row.itemID)
+            if parts then return ns.NewListWithParts(parts, RowName(row)) end
+            ns.NewListWith(RowName(row), row.listName and row.raw or nil, row.itemID)
+        end,
         -- An empty one, from Notes' + menu.
         new = ns.NewList, newLabel = L["MENU_NEW_SHOPPING_LIST"],
     })

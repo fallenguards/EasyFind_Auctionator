@@ -61,6 +61,7 @@ L["DIALOG_CREATE"] = OKAY or "Okay"
 
 L["ADDED_FMT"] = "%s added to the %s list."
 L["ALREADY_FMT"] = "%s is already on the %s list."
+L["PARTS_ADDED_FMT"] = "%d parts of %s added to the %s list."
 L["REMOVED_FMT"] = "%s removed from the %s list."
 L["NEED_AH"] = "Open the auction house, then search."
 L["NEED_NOTES_FMT"] = "Your shopping lists in Notes need the %s: EasyFind 5.0.0 made Notes an addon of its own."

@@ -299,5 +299,37 @@ check("noNotesExtension_toldOnceAVersion_onlyFromEasyFind5", function()
     eq(#said, 2, "EasyFind 4 has Notes built in")
 end)
 
+-- A Waylaid Crate's parts onto a list at their counts from its Add flyout
+-- (Forever, 2026-12-07: "a quick way to add all contents of a waylaid crate
+-- to a shopping list to be able to easily compare prices").
+check("aCratesAddFlyout_putsEveryPartOnTheListAtItsCount", function()
+    local CRATE = 211933
+    C_TooltipInfo = { GetItemByID = function(id)
+        if id == CRATE then
+            return { lines = {
+                { leftText = "Waylaid Crate: Expert Parts" },
+                { leftText = "Use: Fill the crate with any bundle from the following list:\n- 8 Iron Strut\n- 5 Mithril Tube" },
+                { leftText = "- 12 Unstable Trigger" },
+                { leftText = "Requires Level 20" },
+            } }
+        end
+        return { lines = { { leftText = "Sword" }, { leftText = "11 - 21 Damage" } } }
+    end }
+    eq(ns.CrateParts(4000), nil, "a weapon's damage range is no part")
+    v1.CreateShoppingList(nil, "Crates", { "Iron Strut;8" })
+    local rows = addTarget.rows({ itemID = CRATE, name = "Waylaid Crate: Expert Parts" })
+    local pick
+    for _, r in ipairs(rows) do if r.label == "Crates" then pick = r end end
+    pick.onClick()
+    eq(table.concat(lists["Crates"], ","), "Iron Strut;8,Mithril Tube;5,Unstable Trigger;12",
+        "each part once, at its count")
+    addTarget.onClick({ itemID = CRATE, name = "Waylaid Crate: Expert Parts" })
+    note.dialog.onAccept("Expert Parts")
+    eq(table.concat(lists["Expert Parts"], ","), "Iron Strut;8,Mithril Tube;5,Unstable Trigger;12", "a new list")
+    rows = addTarget.rows({ itemID = 2589, name = "Linen Cloth" })
+    eq(rows[#rows].label, "MENU_NEW_LIST", "any other item: itself, as before")
+    C_TooltipInfo = nil
+end)
+
 print(("%d passed, %d failed"):format(pass, fail))
 if fail > 0 then os.exit(1) end

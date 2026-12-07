@@ -146,7 +146,7 @@ read_globals = {
     "C_ChatInfo", "C_CurrencyInfo", "C_EquipmentSet", "C_Item",
     "C_EncounterJournal", "C_GossipInfo", "C_Heirloom", "C_HousingCatalog", "C_HousingDecor", "C_LFGList", "C_MajorFactions", "C_Map",
     "C_Minimap", "C_MountJournal", "C_Navigation", "C_PetJournal",
-    "C_Reputation", "C_SuperTrack", "C_TaxiMap", "C_Texture", "C_Timer",
+    "C_Reputation", "C_SuperTrack", "C_TaxiMap", "C_Texture", "C_Timer", "C_TooltipInfo",
     "C_ToyBox", "C_Traits", "C_TransmogCollection", "C_TransmogOutfitInfo",
     "C_TransmogSets", "C_VignetteInfo", "C_XMLUtil",
 
