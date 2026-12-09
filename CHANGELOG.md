@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-09
+
+- Disenchant value is a second kind of price.
+- An item's sources page shows its auction price and how old it is.
+- Add on a crate puts all its parts on a shopping list at their counts.
+- Settings rows line up with the title.
+
 ## [1.1.3] - 2026-11-23
 
 - Marked up to date for WoW 12.1.7, so the game no longer lists it as out of date there.
