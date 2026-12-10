@@ -615,3 +615,141 @@ function ns.TellNotesMissing()
     db.notesToldFor = version
     ns.Print(L["NEED_NOTES_FMT"]:format(NOTES_PAGE))
 end
+
+-- ==== a whole result list ====================================================
+
+-- Above a result list that is all items, two or more of them the auction
+-- house's: at the house one search for all of them, away from it a
+-- shopping list of them. Soulbound and quest items are out by the game's
+-- bind type; an item the client has not loaded counts until it has.
+local ListSearch = { bind = {}, asked = {}, seen = {}, MIN = 2 }
+ns.ListSearch = ListSearch
+
+local UNSELLABLE_BIND = { [1] = true, [4] = true }   -- on pickup, quest
+
+local function BindOf(itemID)
+    local name, _, _, _, _, _, _, _, _, _, _, _, _, bindType = C_Item.GetItemInfo(itemID)
+    return name ~= nil, bindType
+end
+
+function ListSearch.Settled()
+    ListSearch.pending = false
+    if API.RefreshListActions then API.RefreshListActions() end
+end
+
+function ListSearch.Loaded(frame, _, itemID)
+    local asked = ListSearch.asked
+    if not asked[itemID] then return end
+    asked[itemID] = nil
+    local loaded, bindType = BindOf(itemID)
+    ListSearch.bind[itemID] = not (loaded and UNSELLABLE_BIND[bindType])
+    if next(asked) == nil then frame:UnregisterEvent("GET_ITEM_INFO_RECEIVED") end
+    if not ListSearch.pending then
+        ListSearch.pending = true
+        C_Timer.After(0.3, ListSearch.Settled)
+    end
+end
+
+function ListSearch.Sellable(itemID)
+    local known = ListSearch.bind[itemID]
+    if known ~= nil then return known end
+    if ListSearch.asked[itemID] then return true end
+    local loaded, bindType = BindOf(itemID)
+    if loaded then
+        known = not UNSELLABLE_BIND[bindType]
+        ListSearch.bind[itemID] = known
+        return known
+    end
+    ListSearch.asked[itemID] = true
+    local frame = ListSearch.frame
+    if not frame then
+        frame = CreateFrame("Frame")
+        frame:SetScript("OnEvent", ListSearch.Loaded)
+        ListSearch.frame = frame
+    end
+    frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    return true
+end
+
+-- The rows' items the house takes, each once: their count, the rows into out.
+function ListSearch.Items(rows, out)
+    local seen = ListSearch.seen
+    wipe(seen)
+    local n = 0
+    for i = 1, #rows do
+        local row = rows[i]
+        local id = row.itemID
+        if id and not row.listName and not seen[id] and ListSearch.Sellable(id) then
+            seen[id] = true
+            n = n + 1
+            if out then out[n] = row end
+        end
+    end
+    return n
+end
+
+-- A place or a window among the rows: the search was for something else.
+function ListSearch.AllItems(rows)
+    for i = 1, #rows do
+        if not rows[i].itemID then return false end
+    end
+    return true
+end
+
+function ListSearch.Label(rows)
+    if not S.ready or ns.DB().listSearch == false or not ListSearch.AllItems(rows) then return nil end
+    local n = ListSearch.Items(rows)
+    if n < ListSearch.MIN then return nil end
+    return sformat(ns.AtAuctionHouse() and L["LIST_SEARCH_FMT"] or L["LIST_SAVE_FMT"], n)
+end
+
+local function AddTermsToList(listName, terms, ids)
+    local items = HasList(listName) and Items(listName) or {}
+    local have, added = {}, 0
+    for i = 1, #items do have[items[i]] = true end
+    for i = 1, #terms do
+        local raw = S.toString(ADDON, terms[i])
+        if not have[raw] then
+            items[#items + 1], have[raw], added = raw, true, added + 1
+            KnownIDs()[terms[i].searchString] = ids[i]
+        end
+    end
+    S.create(ADDON, listName, items)
+    ns.Print(sformat(L["LIST_SAVED_FMT"], added, listName))
+end
+
+function ListSearch.Click(rows)
+    if not S.ready then return end
+    local picked, terms, ids = {}, {}, {}
+    local n = ListSearch.Items(rows, picked)
+    for i = 1, n do
+        local id = picked[i].itemID
+        local name = RowName(picked[i])
+        if name then
+            -- Gear drops under a suffix too ("of the Bear"): its name is searched
+            -- open. A row named for one suffix is searched by that name alone.
+            local _, _, _, equipLoc = C_Item.GetItemInfoInstant(id)
+            local gear = equipLoc ~= nil and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
+            local own = picked[i].name
+            if gear and type(own) == "string" and own ~= name and own:find(name, 1, true) then
+                terms[#terms + 1] = { searchString = own, isExact = true }
+            else
+                terms[#terms + 1] = { searchString = name, isExact = not gear }
+            end
+            ids[#terms] = id
+        end
+    end
+    if #terms == 0 then return end
+    if ns.AtAuctionHouse() then return ns.SearchTerms(terms) end
+    API.ShowDialog({
+        text = L["DIALOG_NEW_LIST"], acceptText = L["DIALOG_CREATE"], hasEditBox = true,
+        onAccept = function(value)
+            value = value and strtrim(value) or ""
+            if value ~= "" then AddTermsToList(value, terms, ids) end
+        end,
+    })
+end
+
+if API.RegisterListAction then
+    API.RegisterListAction({ key = KEY, extension = KEY, label = ListSearch.Label, onClick = ListSearch.Click })
+end

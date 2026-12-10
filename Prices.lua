@@ -166,6 +166,13 @@ API.RegisterExtension({
                 RefreshRows()
             end, L["OPT_ROW_PRICE_TIP"])
         box:SetPoint("TOPLEFT", below, "BOTTOMLEFT", -8, -8)   -- its label under the title's first letter
+        local whole = kit.Checkbox(page, L["OPT_LIST_SEARCH"],
+            function() return DB().listSearch ~= false end,
+            function(on)
+                ns.SetSwitch("listSearch", on)
+                if API.RefreshListActions then API.RefreshListActions() end
+            end, L["OPT_LIST_SEARCH_TIP"])
+        whole:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -4)
     end,
 })
 
@@ -205,9 +212,14 @@ events:SetScript("OnEvent", function(self, event)
             end)
         end
         self:RegisterEvent("AUCTION_HOUSE_CLOSED")
+        self:RegisterEvent("AUCTION_HOUSE_SHOW")
     else
-        -- The AH closed: a last repaint, and the lists it may have changed.
-        RefreshRows()
-        ns.RefreshLists()
+        if event == "AUCTION_HOUSE_CLOSED" then
+            -- A last repaint, and the lists it may have changed.
+            RefreshRows()
+            ns.RefreshLists()
+        end
+        -- The list button's words follow the house, once its window is up or gone.
+        if API.RefreshListActions then C_Timer.After(0, API.RefreshListActions) end
     end
 end)

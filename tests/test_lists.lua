@@ -36,17 +36,23 @@ local v1 = {
         local name, qty = raw:match("^(.-);(.*)$")
         return { searchString = name, quantity = tonumber(qty) }
     end,
-    MultiSearchAdvanced = function(_, terms) calls[#calls + 1] = "search " .. terms[1].searchString end,
+    MultiSearchAdvanced = function(_, terms)
+        calls.lastSearch = terms
+        calls[#calls + 1] = "search " .. terms[1].searchString
+    end,
 }
 Auctionator = { API = { v1 = v1 }, Shopping = { ListManager = manager } }
 
 -- EasyFind: the linked-checklist calls recorded; one note.
 local note = {}
-local registered, provider, addTarget
+local registered, provider, addTarget, listAction
+local stripRefreshes = 0
 EasyFind = { API = {
     VERSION = 1,
     RegisterSearchProvider = function(def) provider = def end,
     RegisterAddTarget = function(def) addTarget = def end,
+    RegisterListAction = function(def) listAction = def end,
+    RefreshListActions = function() stripRefreshes = stripRefreshes + 1 end,
     RefreshSearchProvider = function() end,
     LinkChecklists = function(_, handlers) registered = handlers end,
     LinkedChecklist = function(_, key, _, make) if make then note.key = key end return note.key and 7 or nil end,
@@ -66,6 +72,15 @@ C_Item = {
     GetItemIconByID = function(id) return 130000 + id end,
 }
 C_Timer = { After = function(_, fn) fn() end }
+wipe = wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
+local watcher
+CreateFrame = CreateFrame or function()
+    watcher = { events = {} }
+    function watcher:SetScript(_, fn) self.fn = fn end
+    function watcher:RegisterEvent(e) self.events[e] = true end
+    function watcher:UnregisterEvent(e) self.events[e] = nil end
+    return watcher
+end
 IsShiftKeyDown = function() return false end
 strtrim = function(str) return (str:gsub("^%s+", ""):gsub("%s+$", "")) end
 
@@ -329,6 +344,107 @@ check("aCratesAddFlyout_putsEveryPartOnTheListAtItsCount", function()
     rows = addTarget.rows({ itemID = 2589, name = "Linen Cloth" })
     eq(rows[#rows].label, "MENU_NEW_LIST", "any other item: itself, as before")
     C_TooltipInfo = nil
+end)
+
+-- A whole result list (2026-12-10): one search for every item the house
+-- takes, or a shopping list of them away from it.
+local BIND = { [10] = 1, [11] = 4, [12] = 2 }   -- on pickup, quest, on equip
+local GEAR = { [12] = "INVTYPE_NECK" }
+local LOADED = { [2589] = true, [2592] = true, [10] = true, [11] = true, [12] = true }
+local LIST_NAMES = { [2589] = "Linen Cloth", [2592] = "Wool Cloth", [10] = "Bound Ring", [11] = "Quest Idol",
+                     [12] = "Tundra Necklace", [13] = "Late Gem" }
+local function ListWorld()
+    C_Item.GetItemInfo = function(id)
+        if not LOADED[id] then return nil end
+        return LIST_NAMES[id], "item:" .. id, 1, 1, 1, "", "", 1, GEAR[id] or "", 1, 1, 0, 0, BIND[id] or 0
+    end
+    C_Item.GetItemNameByID = function(id) return LIST_NAMES[id] end
+    C_Item.GetItemInfoInstant = function(id) return id, "", "", GEAR[id] or "", 134000 end
+end
+local ROWS = {
+    { itemID = 2589, name = "Linen Cloth" }, { itemID = 10, name = "Bound Ring" }, { itemID = 11, name = "Quest Idol" },
+    { itemID = 12, name = "Tundra Necklace" }, { itemID = 2589, name = "Linen Cloth" },
+    { itemID = 2592, name = "Wool Cloth", listName = "Mats", raw = "Wool Cloth;" },
+}
+
+check("aWholeList_countsWhatTheHouseTakes_eachOnce", function()
+    ListWorld()
+    eq(type(listAction), "table", "the action is registered")
+    eq(listAction.extension, "auctionator")
+    eq(ns.ListSearch.Items(ROWS), 2, "soulbound, quest, repeats and list lines are out")
+    eq(listAction.label(ROWS), "LIST_SAVE_FMT", "away from the house: a shopping list")
+    ns.AtAuctionHouse = function() return true end
+    eq(listAction.label(ROWS), "LIST_SEARCH_FMT", "at the house: a search")
+    eq(listAction.label({ ROWS[1], ROWS[2] }), nil, "one item: its own row does it")
+    db.listSearch = false
+    eq(listAction.label(ROWS), nil, "switched off: no button")
+    db.listSearch = nil
+end)
+
+-- The button sat over every search with two items somewhere in it, a
+-- place search and a dungeon's page among them (2026-12-10).
+check("aWholeList_withAnotherKindOfRowInIt_hasNoButton", function()
+    ListWorld()
+    local mixed = { { name = "Auction House", mapID = 1454 }, ROWS[1], ROWS[4] }
+    eq(listAction.label(mixed), nil, "away from the house")
+    ns.AtAuctionHouse = function() return true end
+    eq(listAction.label(mixed), nil, "at the house too")
+    eq(listAction.label({ ROWS[1], ROWS[4] }), "LIST_SEARCH_FMT", "the same items alone: the button")
+    ns.AtAuctionHouse = function() return false end
+end)
+
+check("aWholeList_atTheHouse_oneSearch_gearByOpenName", function()
+    ListWorld()
+    ns.AtAuctionHouse = function() return true end
+    listAction.onClick(ROWS)
+    local terms = calls.lastSearch
+    eq(#terms, 2)
+    eq(terms[1].searchString, "Linen Cloth")
+    eq(terms[1].isExact, true, "a material: its exact name")
+    eq(terms[2].searchString, "Tundra Necklace")
+    eq(terms[2].isExact, false, "gear: its suffixed drops too")
+end)
+
+-- A ranking named "Lodestone Necklace of the Elder" and the search brought
+-- back every Lodestone Necklace (2026-12-11).
+check("aWholeList_aRowNamedForOneSuffix_isSearchedByThatNameAlone", function()
+    ListWorld()
+    ns.AtAuctionHouse = function() return true end
+    listAction.onClick({ ROWS[1], { itemID = 12, name = "Tundra Necklace of the Elder" } })
+    local terms = calls.lastSearch
+    eq(#terms, 2)
+    eq(terms[2].searchString, "Tundra Necklace of the Elder")
+    eq(terms[2].isExact, true, "that suffix, no other")
+    listAction.onClick({ { itemID = 2589, name = "Linen Cloth (20)" }, ROWS[4] })
+    terms = calls.lastSearch
+    eq(terms[1].searchString, "Linen Cloth", "no gear: the client's name, whatever the row adds to it")
+    eq(terms[1].isExact, true)
+    ns.AtAuctionHouse = function() return false end
+end)
+
+check("aWholeList_awayFromTheHouse_aShoppingListOfThem", function()
+    ListWorld()
+    ns.AtAuctionHouse = function() return false end
+    note.dialog = nil
+    listAction.onClick(ROWS)
+    note.dialog.onAccept("Neck upgrades")
+    eq(table.concat(lists["Neck upgrades"], ","), "Linen Cloth;,Tundra Necklace;", "each sellable item once")
+    listAction.onClick(ROWS)
+    note.dialog.onAccept("Neck upgrades")
+    eq(#lists["Neck upgrades"], 2, "saved again: nothing twice")
+end)
+
+check("aWholeList_anItemNotLoadedYet_countsUntilItSays", function()
+    ListWorld()
+    local rows = { ROWS[1], ROWS[4], { itemID = 13, name = "Late Gem" } }
+    eq(ns.ListSearch.Items(rows), 3, "unknown yet: counted")
+    eq(watcher.events.GET_ITEM_INFO_RECEIVED, true, "asked once, answered by the event")
+    LOADED[13], BIND[13] = true, 1
+    local before = stripRefreshes
+    watcher.fn(watcher, "GET_ITEM_INFO_RECEIVED", 13, true)
+    eq(ns.ListSearch.Items(rows), 2, "soulbound after all: out")
+    eq(stripRefreshes, before + 1, "the button's number follows")
+    eq(watcher.events.GET_ITEM_INFO_RECEIVED, nil, "nothing left to hear: the event is let go")
 end)
 
 print(("%d passed, %d failed"):format(pass, fail))
