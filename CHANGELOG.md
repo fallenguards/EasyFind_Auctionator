@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.0] - 2026-12-12
+
+- A button above EasyFind's results searches every item in them at the auction house, or away from it saves them as a shopping list (EasyFind 5.13.0).
+
 ## [1.2.0] - 2026-12-09
 
 - Disenchant value is a second kind of price.
