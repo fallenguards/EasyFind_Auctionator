@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.0] - 2026-12-23
+
+- Recipe rows show what one craft's materials cost at auction and the profit or loss when its item sells, and their tooltip lists each material's price (turn off with Craft cost on recipe rows in its settings).
+- An item row for one random suffix, such as a @bis row's hat "of Shadow Wrath", is priced and searched at the auction house as that version instead of any version of the item (EasyFind: Forever Leveling BiS Extension 1.0.1).
+
 ## [1.3.0] - 2026-12-12
 
 - A button above EasyFind's results searches every item in them at the auction house, or away from it saves them as a shopping list (EasyFind 5.13.0).
