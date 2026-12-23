@@ -106,9 +106,11 @@ end
 
 -- ==== EasyFind's item rows ===================================================
 
+-- A row for one random suffix carries its link: that suffix's price, not
+-- the cheapest of the item's.
 local function RowPrice(row, link)
     if DB().rowPrices == false then return nil end
-    return ns.AuctionPrice(link, row.itemID)
+    return ns.AuctionPrice(row.itemLink or link, row.itemID)
 end
 
 -- The client's own name for the row's item, as the list term.
@@ -126,7 +128,9 @@ local function RowMenu(row)
     end
     if ns.AtAuctionHouse() then
         rows[#rows + 1] = { kind = "action", label = L["MENU_SEARCH"],
-                            onClick = function() ns.SearchTerms({ { searchString = name, isExact = true } }) end }
+                            onClick = function()
+                                ns.SearchTerms({ ns.TermOf and ns.TermOf(row) or { searchString = name, isExact = true } })
+                            end }
     end
     return rows
 end

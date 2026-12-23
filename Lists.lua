@@ -718,25 +718,30 @@ local function AddTermsToList(listName, terms, ids)
     ns.Print(sformat(L["LIST_SAVED_FMT"], added, listName))
 end
 
+-- An item row's auction search. Gear drops under a suffix too ("of the
+-- Bear"): its name is searched open. A row named for one suffix is searched
+-- by that name alone.
+function ns.TermOf(row)
+    local name = RowName(row)
+    if not name then return nil end
+    local _, _, _, equipLoc = C_Item.GetItemInfoInstant(row.itemID)
+    local gear = equipLoc ~= nil and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
+    local own = row.name
+    if gear and type(own) == "string" and own ~= name and own:find(name, 1, true) then
+        return { searchString = own, isExact = true }
+    end
+    return { searchString = name, isExact = not gear }
+end
+
 function ListSearch.Click(rows)
     if not S.ready then return end
     local picked, terms, ids = {}, {}, {}
     local n = ListSearch.Items(rows, picked)
     for i = 1, n do
-        local id = picked[i].itemID
-        local name = RowName(picked[i])
-        if name then
-            -- Gear drops under a suffix too ("of the Bear"): its name is searched
-            -- open. A row named for one suffix is searched by that name alone.
-            local _, _, _, equipLoc = C_Item.GetItemInfoInstant(id)
-            local gear = equipLoc ~= nil and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
-            local own = picked[i].name
-            if gear and type(own) == "string" and own ~= name and own:find(name, 1, true) then
-                terms[#terms + 1] = { searchString = own, isExact = true }
-            else
-                terms[#terms + 1] = { searchString = name, isExact = not gear }
-            end
-            ids[#terms] = id
+        local term = ns.TermOf(picked[i])
+        if term then
+            terms[#terms + 1] = term
+            ids[#terms] = picked[i].itemID
         end
     end
     if #terms == 0 then return end

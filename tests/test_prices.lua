@@ -19,7 +19,7 @@ EasyFind = { API = {
     MINOR = 13,
     RegisterItemSources = function(id, fn) sources["page:" .. id] = fn end,
     RegisterExtension = function() end,
-    RegisterRowDecorator = function() end,
+    RegisterRowDecorator = function(def) sources["decor:" .. def.id] = def end,
     RegisterPriceSource = function(id, def) sources[id] = def end,
     RegisterAuctionSearch = function(id, fn) searches[id] = fn end,
     RefreshPrices = function(id) refreshed[#refreshed + 1] = id end,
@@ -119,6 +119,12 @@ check("theSourcesPage_thePriceAndItsAge_aCoinAtTheRight", function()
     eq(rows[1].note, "PRICE_AGE_TODAY", "how old")
     eq(rows[1].icon, "Interface\\Icons\\INV_Misc_Coin_01", "a coin at the right")
     eq(sources["page:auctionator"](4306, "Rough Stone"), nil, "never scanned: no section")
+end)
+
+check("aRowWithItsOwnLink_thatSuffixsPrice", function()
+    local price = sources["decor:auctionator"].text
+    eq(price({ itemID = 2592, itemLink = "item:2592" }, "item:2589"), 980, "the row's own link over the base item's")
+    eq(price({ itemID = 2589 }, nil), 125, "no link: by the id")
 end)
 
 print(("%d passed, %d failed"):format(pass, fail))
