@@ -15,7 +15,7 @@ Retail, WoW Forever, Mists Classic, TBC Anniversary and Classic Era.
 - Right-click any item in EasyFind's results (the item catalog, boss loot, your bags) to add it to a list or start a new one.
 - With the auction house open, click a shopping list or one of its items in EasyFind's search results to search it in Auctionator.
 - Open a list as a checklist in EasyFind's Notes. Items in your bags count toward each quantity, and your edits go back to the list. At the auction house, Ctrl+click an item in it (or pick Search AH on its menu) to search it in Auctionator.
-- Hover a list to see its items with their last scanned prices.
+- A list's tooltip shows its items with their last scanned prices.
 - Start a new shopping list from the + menu in Notes, or make any note a shopping list from its list menu: it becomes an Auctionator list too.
 - Notes' shopping lists show Auctionator's prices: each line what is left to buy, the list its total, and how old the scan is on hover.
 
