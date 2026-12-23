@@ -68,6 +68,7 @@ local function Bind()
     if type(v1.GetAuctionAgeByItemLink) == "function" then A.ageByLink = v1.GetAuctionAgeByItemLink end
     if type(v1.GetDisenchantPriceByItemID) == "function" then A.deByID = v1.GetDisenchantPriceByItemID end
     if type(v1.GetDisenchantPriceByItemLink) == "function" then A.deByLink = v1.GetDisenchantPriceByItemLink end
+    if type(v1.GetVendorPriceByItemID) == "function" then A.vendorByID = v1.GetVendorPriceByItemID end
     return true
 end
 
@@ -77,6 +78,11 @@ function ns.AuctionPrice(link, itemID)
     if link and A.byLink then return A.byLink(ADDON, link) end
     if itemID and A.byID then return A.byID(ADDON, itemID) end
     return nil
+end
+
+-- What a merchant asks for the item, as Auctionator saw it at one.
+function ns.VendorPrice(itemID)
+    return A.vendorByID and A.vendorByID(ADDON, itemID) or nil
 end
 
 -- What disenchanting the item brings at the auction house, for EasyFind's
@@ -135,6 +141,7 @@ local function SourceRows(itemID)
 end
 
 local function RefreshRows()
+    if ns.Crafts then ns.Crafts.Forget() end
     if API.RefreshRowDecorations then API.RefreshRowDecorations() end
     if API.RefreshPrices then API.RefreshPrices(KEY) end
 end
@@ -173,6 +180,13 @@ API.RegisterExtension({
                 if API.RefreshListActions then API.RefreshListActions() end
             end, L["OPT_LIST_SEARCH_TIP"])
         whole:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -4)
+        local craft = kit.Checkbox(page, L["OPT_CRAFT_COST"],
+            function() return DB().craftCost ~= false end,
+            function(on)
+                ns.SetSwitch("craftCost", on)
+                RefreshRows()
+            end)
+        craft:SetPoint("TOPLEFT", whole, "BOTTOMLEFT", 0, -4)
     end,
 })
 
@@ -197,6 +211,7 @@ events:SetScript("OnEvent", function(self, event)
             -- Text lines on the sources page came in MINOR 13.
             if API.RegisterItemSources and (API.MINOR or 0) >= 13 then API.RegisterItemSources(KEY, SourceRows) end
             if A.onUpdate then A.onUpdate(ADDON, OnPricesChanged) end
+            if ns.Crafts then ns.Crafts.Start() end
         else
             ns.Print(L["NOT_READY_PRICES"])
         end

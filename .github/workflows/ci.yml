@@ -29,3 +29,5 @@ jobs:
         run: lua tests/test_lists.lua
       - name: Prices and searches against a stand-in Auctionator
         run: lua tests/test_prices.lua
+      - name: Craft cost against a stand-in recipe API
+        run: lua tests/test_crafts.lua
