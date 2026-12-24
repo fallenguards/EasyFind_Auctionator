@@ -170,13 +170,20 @@ API.RegisterExtension({
     scope = KEY,
     settings = function(page, kit)
         local below = kit.Title(page, L["EXT_NAME"], L["SETTINGS_HINT"])
+        local x, y = -8, -8   -- the first label under the title's first letter
+        -- Another price extension on: whose price the rows show (EasyFind 5.17.0).
+        local pick = kit.RowPriceFrom and kit.RowPriceFrom(page)
+        if pick then
+            pick:SetPoint("TOPLEFT", below, "BOTTOMLEFT", x, y)
+            below, x, y = pick, 0, -4
+        end
         local box = kit.Checkbox(page, L["OPT_ROW_PRICE"],
             function() return DB().rowPrices ~= false end,
             function(on)
                 ns.SetSwitch("rowPrices", on)
                 RefreshRows()
             end, L["OPT_ROW_PRICE_TIP"])
-        box:SetPoint("TOPLEFT", below, "BOTTOMLEFT", -8, -8)   -- its label under the title's first letter
+        box:SetPoint("TOPLEFT", below, "BOTTOMLEFT", x, y)
         local whole = kit.Checkbox(page, L["OPT_LIST_SEARCH"],
             function() return DB().listSearch ~= false end,
             function(on)
