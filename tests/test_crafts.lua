@@ -29,8 +29,10 @@ C_TradeSkillUI = { GetRecipeSchematic = function(id)
 end }
 C_AddOns = { IsAddOnLoaded = function(name) return name == "Auctionator" end }
 local unloaded, requested = { [9999] = true }, {}
+local owned = {}
 C_Item = { GetItemNameByID = function(id) if not unloaded[id] then return "item" .. id end end,
-           RequestLoadItemDataByID = function(id) requested[#requested + 1] = id end }
+           RequestLoadItemDataByID = function(id) requested[#requested + 1] = id end,
+           GetItemCount = function(id, bank) return bank and owned[id] or 0 end }
 local frames = {}
 function CreateFrame()
     local f = { events = {} }
@@ -155,11 +157,66 @@ check("unloadedReagentName_askedOnce_tooltipDrawnAgainWhenItComes", function()
     rawset(ns.L, "CRAFT_PART_FMT", nil)
 end)
 
-check("start_registersOneDecorator", function()
+check("missing_whatOneCraftLacks_bankCounted", function()
+    Crafts.Forget()
+    owned[2589], owned[2320] = 1, 5
+    local short = Crafts.Missing(100)
+    eq(#short, 1, "the thread is owned")
+    eq(short[1].itemID .. " x" .. short[1].count, "2589 x2", "3 needed, 1 owned")
+    owned[2589] = 3
+    eq(Crafts.Missing(100), nil, "nothing short")
+    eq(Crafts.Missing(424242), nil, "no recipe")
+    owned[2589], owned[2320] = nil, nil
+end)
+
+check("missing_aSlotsOtherChoice_countsTowardIt", function()
+    Crafts.Forget()
+    owned[2996], owned[2320] = 2, 1
+    local short = Crafts.Missing(100)
+    eq(#short, 1, "the thread is owned")
+    eq(short[1].itemID .. " x" .. short[1].count, "2589 x1", "3 needed, 2 of the other choice owned")
+    owned[2589] = 1
+    eq(Crafts.Missing(100), nil, "the two choices together fill the slot")
+    owned[2996], owned[2589], owned[2320] = nil, nil, nil
+end)
+
+check("missing_aReagentNotNamedYet_isStillShort", function()
+    Crafts.Forget()
+    unloaded[9999] = true
+    local short = Crafts.Missing(300)
+    eq(#short, 2, "both reagents")
+    eq(short[2].itemID .. " x" .. short[2].count, "9999 x1", "short by its id, its name not loaded")
+    unloaded[9999] = nil
+end)
+
+check("profit_onlyWithEveryPrice_andOwnRecipesInTheList", function()
+    Crafts.Forget()
+    eq(Crafts.Profit({ professionRecipeID = 2963 }), math.floor(300 * 0.95) - 20, "sale less mats")
+    eq(Crafts.Profit({ professionRecipeID = 300 }), nil, "a reagent without a price")
+    eq(Crafts.Profit({ professionRecipeID = 200 }), nil, "nothing made")
+    eq(Crafts.Profitable({ professionRecipeID = 2963 }), true, "a gain")
+    eq(Crafts.Profitable({ professionRecipeID = 2963, otherProfession = true }), false, "not the character's")
+    ah[2996] = 1
+    Crafts.Forget()
+    eq(Crafts.Profitable({ professionRecipeID = 2963 }), false, "a loss")
+    ah[2996] = 300
+    Crafts.Forget()
+end)
+
+check("start_theCraftSlot_andTheProfitScopeFromMinor21", function()
     Crafts.Start()
-    eq(#decorators, 1, "one")
+    eq(#decorators, 1, "an older EasyFind: the cost alone")
     eq(decorators[1].extension, "auctionator", "under the extension")
     eq(decorators[1].id, "auctionatorCraft", "its own id beside the price slot")
+    eq(decorators[1].slot, "craft", "one extension's cost shows")
+    EasyFind.API.MINOR = 21
+    Crafts.Start()
+    local scope = decorators[3]
+    eq(scope.id, "profit", "@profit")
+    eq(scope.aliases[1], "profit")
+    eq(scope.sortKey, Crafts.Profit, "the best first")
+    eq(scope.subtext, nil, "the cost is said once, by the craft slot")
+    EasyFind.API.MINOR = nil
 end)
 
 print(string.format("%d passed, %d failed", pass, fail))

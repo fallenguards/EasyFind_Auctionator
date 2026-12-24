@@ -35,6 +35,7 @@ L["CRAFT_NO_PRICE"] = "no price"
 L["CRAFT_SELLS"] = "Sells for, after the 5% cut"
 L["CRAFT_SELLS_MANY_FMT"] = "%d made sell for, after the 5% cut"
 L["CRAFT_UNKNOWN_ITEM"] = "an item"
+L["PROFIT_LABEL"] = "Profitable crafts"
 
 L["CREATE_LIST"] = "Create shopping list"
 L["CREATE_LIST_SUB"] = "Create a new shopping list"

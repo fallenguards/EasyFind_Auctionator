@@ -209,9 +209,12 @@ local function AddPartsToList(listName, parts, crateName)
     local have, added = {}, 0
     for i = 1, #items do have[items[i]] = true end
     for _, part in ipairs(parts) do
-        local raw = S.toString(ADDON, { searchString = part.name, isExact = true, quantity = part.count })
-        if not have[raw] then
+        -- A reagent comes by id: named here, once loaded.
+        local name = part.name or C_Item.GetItemNameByID(part.itemID)
+        local raw = name and S.toString(ADDON, { searchString = name, isExact = true, quantity = part.count })
+        if raw and not have[raw] then
             items[#items + 1], have[raw], added = raw, true, added + 1
+            if part.itemID then KnownIDs()[name] = part.itemID end
         end
     end
     S.create(ADDON, listName, items)
@@ -545,16 +548,27 @@ if API.RegisterAddTarget then
     API.RegisterAddTarget({
         key = KEY, extension = KEY, label = L["ADD_TARGET"], fullLabel = L["MENU_ADD"],
         applies = function(row)
-            return S.ready and (row.itemID ~= nil or (row.raw ~= nil and row.listName ~= nil and not row.isList))
+            return S.ready and (row.itemID ~= nil or row.professionRecipeID ~= nil
+                or (row.raw ~= nil and row.listName ~= nil and not row.isList))
         end,
         rows = function(row)
             if row.raw and row.listName then return ns.AddToListRows(row.name, row.listName, row.raw) end
+            -- A recipe: the reagents one craft still lacks.
+            if row.professionRecipeID then
+                local short = ns.Crafts and ns.Crafts.Missing(row.professionRecipeID)
+                return short and ns.AddPartsRows(short, row.name) or nil
+            end
             local parts = ns.CrateParts(row.itemID)
             if parts then return ns.AddPartsRows(parts, RowName(row)) end
             return ns.AddToListRows(RowName(row), nil, nil, row.itemID)
         end,
         -- The entry's own click: a new list (the lists open on hover).
         onClick = function(row)
+            if row.professionRecipeID then
+                local short = ns.Crafts and ns.Crafts.Missing(row.professionRecipeID)
+                if short then ns.NewListWithParts(short, row.name) end
+                return
+            end
             local parts = not row.listName and ns.CrateParts(row.itemID)
             if parts then return ns.NewListWithParts(parts, RowName(row)) end
             ns.NewListWith(RowName(row), row.listName and row.raw or nil, row.itemID)

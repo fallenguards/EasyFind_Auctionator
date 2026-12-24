@@ -18,6 +18,7 @@ ns.Crafts = Crafts
 local schematics, costs = {}, {}
 
 local function Schematic(recipeID)
+    if not (TS and TS.GetRecipeSchematic) then return nil end
     local s = schematics[recipeID]
     if s == nil then
         -- An id the game has no recipe for throws.
@@ -66,7 +67,7 @@ local function AskName(itemID)
 end
 
 -- The cost of one craft: { total, missing, made, count, parts }; parts are
--- { itemID, count, price } for the tooltip, the cheapest of a slot's choices.
+-- { itemID, count, price, choices }, the cheapest of a slot's choices.
 function Crafts.Cost(recipeID)
     local c = costs[recipeID]
     if c ~= nil then return c or nil end
@@ -84,7 +85,8 @@ function Crafts.Cost(recipeID)
                 end
                 local first = slot.reagents and slot.reagents[1]
                 local partID = bestID or (first and first.itemID)
-                c.parts[#c.parts + 1] = { itemID = partID, count = need, price = best and best * need }
+                c.parts[#c.parts + 1] = { itemID = partID, count = need, price = best and best * need,
+                                          choices = slot.reagents }
                 AskName(partID)
                 if best then c.total = c.total + best * need else c.missing = c.missing + 1 end
             end
@@ -145,8 +147,45 @@ function Crafts.Tooltip(row, _, tooltip)
     end
 end
 
+-- What one craft still lacks of its reagents, bank counted: { { itemID,
+-- count } }, named when a shopping list takes them; nil when nothing is short.
+function Crafts.Missing(recipeID)
+    local c = Crafts.Cost(recipeID)
+    if not c then return nil end
+    local parts = {}
+    for _, part in ipairs(c.parts) do
+        if part.itemID then
+            -- A slot's other choices count too (other grades).
+            local have = 0
+            for _, r in ipairs(part.choices) do
+                if r.itemID then have = have + (C_Item.GetItemCount(r.itemID, true, false, true) or 0) end
+            end
+            if have < part.count then parts[#parts + 1] = { itemID = part.itemID, count = part.count - have } end
+        end
+    end
+    return #parts > 0 and parts or nil
+end
+
+-- One craft's gain after the cut, nil while a reagent or the made item has no price.
+function Crafts.Profit(row)
+    local c = Crafts.Cost(row.professionRecipeID)
+    if c and c.missing == 0 and c.made then return c.made - c.total end
+    return nil
+end
+
+-- @profit's list with nothing typed: the character's own recipes that gain.
+function Crafts.Profitable(row)
+    return not row.otherProfession and (Crafts.Profit(row) or 0) > 0
+end
+
+-- Slot "craft": with several price extensions on, EasyFind shows one's cost.
 function Crafts.Start()
     if not (TS and TS.GetRecipeSchematic and API.RegisterRowDecorator) then return end
-    API.RegisterRowDecorator({ id = ns.KEY .. "Craft", extension = ns.KEY, applies = Crafts.Applies,
+    API.RegisterRowDecorator({ id = ns.KEY .. "Craft", extension = ns.KEY, slot = "craft", applies = Crafts.Applies,
                                subtext = Crafts.Subtext, tooltip = Crafts.Tooltip })
+    -- @profit: EasyFind orders a scope by sortKey from MINOR 21.
+    if (API.MINOR or 0) >= 21 then
+        API.RegisterRowDecorator({ id = "profit", extension = ns.KEY, label = L["PROFIT_LABEL"], aliases = { "profit" },
+                                   applies = Crafts.Applies, browse = Crafts.Profitable, sortKey = Crafts.Profit })
+    end
 end

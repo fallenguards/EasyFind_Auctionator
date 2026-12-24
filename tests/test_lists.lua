@@ -314,6 +314,46 @@ check("noNotesExtension_toldOnceAVersion_onlyFromEasyFind5", function()
     eq(#said, 2, "EasyFind 4 has Notes built in")
 end)
 
+-- A recipe row's Add flyout: what one craft still lacks, at those counts.
+check("aRecipesAddFlyout_putsItsMissingReagentsOnTheList", function()
+    ns.Crafts = { Missing = function(id)
+        if id == 2963 then return { { itemID = 2589, count = 2 }, { itemID = 2320, count = 1 } } end
+    end }
+    local recipe = { professionRecipeID = 2963, name = "Bolt of Linen Cloth" }
+    eq(addTarget.applies(recipe), true, "a recipe row")
+    v1.CreateShoppingList(nil, "Tailoring", {})
+    local pick
+    for _, r in ipairs(addTarget.rows(recipe)) do if r.label == "Tailoring" then pick = r end end
+    eq(pick ~= nil, true, "the entry shows before the thread's name has loaded")
+    NAMES[2320] = "Coarse Thread"
+    pick.onClick()
+    eq(table.concat(lists["Tailoring"], ","), "Linen Cloth;2,Coarse Thread;1", "each short reagent at its count")
+    addTarget.onClick(recipe)
+    note.dialog.onAccept("Bolts")
+    eq(table.concat(lists["Bolts"], ","), "Linen Cloth;2,Coarse Thread;1", "a new list")
+    eq(addTarget.rows({ professionRecipeID = 5, name = "Has everything" }), nil, "nothing short: no entry")
+    NAMES[2320] = nil
+    addTarget.onClick(recipe)
+    note.dialog.onAccept("Early")
+    eq(table.concat(lists["Early"], ","), "Linen Cloth;2", "a reagent still unnamed at the click is left out")
+    ns.Crafts = nil
+end)
+
+-- A reagent the character lacks is out of the client's cache next session:
+-- the id kept at the add makes its note line an item, counted.
+check("aRecipesReagent_keepsItsItemForTheNote", function()
+    ns.Crafts = { Missing = function() return { { itemID = 2320, count = 1 } } end }
+    NAMES[2320] = "Coarse Thread"
+    addTarget.onClick({ professionRecipeID = 2963, name = "Bolt of Linen Cloth" })
+    note.dialog.onAccept("Thread")
+    NAMES[2320] = nil
+    ns.OpenList("Thread")
+    local line = note.entries[1].line
+    eq(line.item, 2320, "the item, by the id kept at the add")
+    eq(line.link, "item", "counted toward its amount")
+    ns.Crafts = nil
+end)
+
 -- A Waylaid Crate's parts onto a list at their counts from its Add flyout
 -- (Forever, 2026-12-07: "a quick way to add all contents of a waylaid crate
 -- to a shopping list to be able to easily compare prices").
