@@ -33,7 +33,7 @@ L["CRAFT_TOOLTIP_TITLE"] = "Auctionator: one craft"
 L["CRAFT_PART_FMT"] = "%d x %s"
 L["CRAFT_NO_PRICE"] = "no price"
 L["CRAFT_SELLS"] = "Sells for, after the 5% cut"
-L["CRAFT_SELLS_MANY_FMT"] = "%d made sell for, after the 5% cut"
+L["CRAFT_SELLS_MANY_FMT"] = "%d made sell for, after the 5%% cut"
 L["CRAFT_UNKNOWN_ITEM"] = "an item"
 L["PROFIT_LABEL"] = "Profitable crafts"
 
