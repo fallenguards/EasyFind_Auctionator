@@ -196,5 +196,13 @@ check("theRowsAndTheirClicks_runOnIt", function()
     eq(errors[1], nil, "an error EasyFind caught")
 end)
 
+-- @profit needs API MINOR 21: a newer EasyFind is asked for below it alone.
+check("aNewerEasyFind_isAskedForOnlyWhereThisOneLacksProfit", function()
+    local older = (API.MINOR or 0) < 21
+    local need = EasyFindNewerNeeded
+    eq(#need.names, older and 1 or 0, "on API MINOR " .. tostring(API.MINOR))
+    eq(need.version, older and "5.17.0" or nil)
+end)
+
 print(("%d passed, %d failed"):format(pass, fail))
 if fail > 0 then os.exit(1) end

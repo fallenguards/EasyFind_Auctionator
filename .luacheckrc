@@ -11,6 +11,7 @@ ignore = {
 globals = {
     "EasyFind",
     "EasyFindAuctionatorDB",
+    "EasyFindNewerNeeded",
     "EasyFindDB",
     "EasyNotesDB",
     "EasyFind_OnAddonCompartmentClick",

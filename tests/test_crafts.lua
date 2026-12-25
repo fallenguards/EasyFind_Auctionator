@@ -45,12 +45,13 @@ end
 C_Timer = { After = function(_, fn) fn() end }
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 
-local decorators, db, redraws = {}, {}, 0
+local decorators, db, redraws, newer = {}, {}, 0, {}
 EasyFind = { API = { VERSION = 1, RegisterRowDecorator = function(def) decorators[#decorators + 1] = def end,
                      RedrawRowTooltip = function() redraws = redraws + 1 end } }
 local ns = { KEY = "auctionator", L = setmetatable({}, { __index = function(_, k) return k end }),
              AuctionPrice = function(_, id) return ah[id] end, VendorPrice = function(id) return vendor[id] end,
-             Coins = function(c) return tostring(c) end, DB = function() return db end }
+             Coins = function(c) return tostring(c) end, DB = function() return db end,
+             NeedsNewer = function(version) newer[#newer + 1] = version end }
 assert(loadfile(ROOT .. "Crafts.lua"))("EasyFind_Auctionator", ns)
 local Crafts = ns.Crafts
 
@@ -209,8 +210,11 @@ check("start_theCraftSlot_andTheProfitScopeFromMinor21", function()
     eq(decorators[1].extension, "auctionator", "under the extension")
     eq(decorators[1].id, "auctionatorCraft", "its own id beside the price slot")
     eq(decorators[1].slot, "craft", "one extension's cost shows")
+    eq(#newer, 1, "and the EasyFind that has @profit asked for")
+    eq(newer[1], "5.17.0")
     EasyFind.API.MINOR = 21
     Crafts.Start()
+    eq(#newer, 1, "an EasyFind that has it: nothing asked")
     local scope = decorators[3]
     eq(scope.id, "profit", "@profit")
     eq(scope.aliases[1], "profit")

@@ -45,6 +45,9 @@ jobs:
       - name: The guard against an older EasyFind
         working-directory: EasyFind_Auctionator
         run: lua tests/test_guard.lua
+      - name: The line asking for a newer EasyFind
+        working-directory: EasyFind_Auctionator
+        run: lua tests/test_newer.lua
       - name: The files on EasyFind's own API
         working-directory: EasyFind_Auctionator
         run: lua tests/test_api.lua
@@ -75,4 +78,5 @@ jobs:
           lua tests/test_prices.lua
           lua tests/test_crafts.lua
           lua tests/test_guard.lua
+          lua tests/test_newer.lua
           lua tests/test_api.lua

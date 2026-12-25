@@ -20,7 +20,7 @@ end
 
 if not (Meta and Older(Meta("EasyFind", "Version"), MIN_EASYFIND)) then return end
 own.tooOld = true
-local fmt = own.L and rawget(own.L, "EXT_NEEDS_EASYFIND_FMT") or "Needs EasyFind %s or later: update EasyFind."
+local fmt = own.L and rawget(own.L, "NEEDS_EASYFIND_FMT") or "Needs EasyFind %s or later: update EasyFind."
 local text = "|cff66ccff" .. (Meta(ADDON, "Title") or ADDON) .. ":|r " .. fmt:format(MIN_EASYFIND)
 if IsLoggedIn() then
     print(text)

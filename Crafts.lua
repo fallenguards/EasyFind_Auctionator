@@ -183,12 +183,16 @@ end
 
 -- Slot "craft": with several price extensions on, EasyFind shows one's cost.
 function Crafts.Start()
-    if not (TS and TS.GetRecipeSchematic and API.RegisterRowDecorator) then return end
-    API.RegisterRowDecorator({ id = ns.KEY .. "Craft", extension = ns.KEY, slot = "craft", applies = Crafts.Applies,
-                               subtext = Crafts.Subtext, tooltip = Crafts.Tooltip })
+    if not (TS and TS.GetRecipeSchematic) then return end
+    if API.RegisterRowDecorator then
+        API.RegisterRowDecorator({ id = ns.KEY .. "Craft", extension = ns.KEY, slot = "craft", applies = Crafts.Applies,
+                                   subtext = Crafts.Subtext, tooltip = Crafts.Tooltip })
+    end
     -- @profit: EasyFind orders a scope by sortKey from MINOR 21.
     if (API.MINOR or 0) >= 21 then
         API.RegisterRowDecorator({ id = "profit", extension = ns.KEY, label = L["PROFIT_LABEL"], aliases = { "profit" },
                                    applies = Crafts.Applies, browse = Crafts.Profitable, sortKey = Crafts.Profit })
+    elseif Crafts.On() then
+        ns.NeedsNewer("5.17.0")
     end
 end

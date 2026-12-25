@@ -100,8 +100,8 @@ end)
 -- An old EasyFind holds no such key: the words are this extension's.
 check("theLine_isThisExtensionsOwnText", function()
     local L = ShippedLocale()
-    eq(rawget(L, "EXT_NEEDS_EASYFIND_FMT"), WORDS, "the shipped words")
-    rawset(L, "EXT_NEEDS_EASYFIND_FMT", "Braucht EasyFind %s.")
+    eq(rawget(L, "NEEDS_EASYFIND_FMT"), WORDS, "the shipped words")
+    rawset(L, "NEEDS_EASYFIND_FMT", "Braucht EasyFind %s.")
     local _, printed = RunGuard("3.4.4", true, L)
     eq(printed[1], "|cff66ccff" .. TITLE .. ":|r Braucht EasyFind 4.0.0.", "a locale's own words")
     _, printed = RunGuard("3.4.4", true, nil)
@@ -130,7 +130,7 @@ end)
 
 check("everyCodeFile_stopsBeforeTouchingAnything", function()
     local files = CodeFiles()
-    eq(#files >= 3, true, "the code files: " .. #files)
+    eq(#files >= 4, true, "the code files: " .. #files)
     -- Everything a file needs to go on is there: only the guard stops it.
     local read
     local api = setmetatable({ VERSION = 1 }, { __index = function(_, k) read = read or k end })
