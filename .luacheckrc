@@ -92,7 +92,7 @@ read_globals = {
     "SetPortraitTexture", "ShowUIPanel", "HideUIPanel", "ToggleWorldMap", "ToggleDropDownMenu",
     "InterfaceOptions_AddCategory", "InCombatLockdown",
     "IsShiftKeyDown", "IsMouseButtonDown", "IsAltKeyDown", "IsControlKeyDown",
-    "IsInGroup", "IsInInstance", "IsIndoors", "UnitIsGroupLeader",
+    "IsInGroup", "IsInInstance", "IsIndoors", "IsLoggedIn", "UnitIsGroupLeader",
     "IsInRaid", "IsInGuild", "UnitExists", "UnitIsPlayer", "SendChatMessage",
     "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatEdit_ChooseBoxForSend",
     "ChatEdit_UpdateHeader", "ChatEdit_ActivateChat", "ChatEdit_OnTextChanged",

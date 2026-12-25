@@ -3,7 +3,7 @@
 -- Auctionator is read through its public API; its data is never copied.
 local ADDON, ns = ...
 local API = EasyFind and EasyFind.API
-if not (API and API.VERSION == 1) then return end
+if ns.tooOld or not (API and API.VERSION == 1) then return end
 
 local L = ns.L
 -- Loaded beside Auctionator (OptionalDeps), nothing without it.

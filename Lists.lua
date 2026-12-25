@@ -6,7 +6,7 @@
 -- own pick or edit.
 local ADDON, ns = ...
 local API = EasyFind and EasyFind.API
-if not (API and API.VERSION == 1) then return end
+if ns.tooOld or not (API and API.VERSION == 1) then return end
 
 local L = ns.L
 local KEY = ns.KEY

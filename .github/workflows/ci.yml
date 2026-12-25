@@ -21,13 +21,58 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     steps:
+      # test_api.lua reads EasyFind's own API file: its checkout beside this
+      # one, where the test looks by default.
       - uses: actions/checkout@v4
+        with:
+          path: EasyFind_Auctionator
+      - uses: actions/checkout@v4
+        with:
+          repository: fallenguards/EasyFind
+          path: EasyFind
       - uses: leafo/gh-actions-lua@v10
         with:
           luaVersion: '5.4'
       - name: Shopping lists against a stand-in Auctionator
+        working-directory: EasyFind_Auctionator
         run: lua tests/test_lists.lua
       - name: Prices and searches against a stand-in Auctionator
+        working-directory: EasyFind_Auctionator
         run: lua tests/test_prices.lua
       - name: Craft cost against a stand-in recipe API
+        working-directory: EasyFind_Auctionator
         run: lua tests/test_crafts.lua
+      - name: The guard against an older EasyFind
+        working-directory: EasyFind_Auctionator
+        run: lua tests/test_guard.lua
+      - name: The files on EasyFind's own API
+        working-directory: EasyFind_Auctionator
+        run: lua tests/test_api.lua
+
+  oldest:
+    name: Tests on the oldest EasyFind
+    runs-on: ubuntu-latest
+    steps:
+      # The release Guard.lua names: the extension must still run on it.
+      - uses: actions/checkout@v4
+        with:
+          path: EasyFind_Auctionator
+      - name: Read the oldest EasyFind
+        id: min
+        run: echo "version=$(sed -n 's/^local MIN_EASYFIND = "\([0-9.]*\)".*/\1/p' EasyFind_Auctionator/Guard.lua)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: fallenguards/EasyFind
+          ref: v${{ steps.min.outputs.version }}
+          path: EasyFind
+      - uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: '5.4'
+      - name: Run tests
+        working-directory: EasyFind_Auctionator
+        run: |
+          lua tests/test_lists.lua
+          lua tests/test_prices.lua
+          lua tests/test_crafts.lua
+          lua tests/test_guard.lua
+          lua tests/test_api.lua

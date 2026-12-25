@@ -3,7 +3,7 @@
 -- house's cut. Recipes the game hands reagents for with the profession shut.
 local _, ns = ...
 local API = EasyFind and EasyFind.API
-if not (API and API.VERSION == 1) then return end
+if ns.tooOld or not (API and API.VERSION == 1) then return end
 local IsAddOnLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
 if not (IsAddOnLoaded and IsAddOnLoaded("Auctionator")) then return end
 
