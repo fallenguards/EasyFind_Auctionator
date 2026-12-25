@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0] - 2026-12-25
+
+- Type `@profit` to list the recipes of your own professions that sell for more than their materials cost after the auction house's 5% cut, the most profitable first. The list is empty while Craft cost on recipe rows is toggled off in its settings (retail and WoW Forever, EasyFind 5.17.0).
+- Right-click a recipe row to add the reagents one craft still needs to a shopping list or a new one, each at the count you are short. What you hold in your bags and bank is counted (retail and WoW Forever).
+- With another price extension installed, such as EasyFind: TradeSkillMaster Extension or EasyFind: AuctionMaster Extension, the settings page gains a Row prices from choice. The extension picked there is the one whose price shows on item rows and whose craft cost shows on recipe rows (EasyFind 5.17.0).
+- Hovering a recipe that makes more than one of its item showed an error. Its tooltip now shows what they sell for.
+- When EasyFind is older than 5.17.0, one chat line at login says the newest features need the update. Everything else keeps working.
+
 ## [1.4.0] - 2026-12-23
 
 - Recipe rows show what one craft's materials cost at auction and the profit or loss when its item sells, and their tooltip lists each material's price (turn off with Craft cost on recipe rows in its settings).
