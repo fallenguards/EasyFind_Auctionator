@@ -111,8 +111,11 @@ function Crafts.On()
     return ns.DB().craftCost ~= false
 end
 
+-- Unpriced here, the row is another extension's.
 function Crafts.Applies(row)
-    return row.professionRecipeID ~= nil and Crafts.On()
+    if row.professionRecipeID == nil or not Crafts.On() then return false end
+    local c = Crafts.Cost(row.professionRecipeID)
+    return c ~= nil and (c.total > 0 or c.missing == 0)
 end
 
 function Crafts.Subtext(row)

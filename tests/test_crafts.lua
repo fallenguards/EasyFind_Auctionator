@@ -219,5 +219,27 @@ check("start_theCraftSlot_andTheProfitScopeFromMinor21", function()
     EasyFind.API.MINOR = nil
 end)
 
+check("applies_notWhereNoReagentIsPriced", function()
+    local kept = ah[2589]
+    ah[2589] = nil
+    Crafts.Forget()
+    eq(Crafts.Applies({ professionRecipeID = 200 }), false, "no reagent priced here")
+    ah[2589] = kept
+    Crafts.Forget()
+    eq(Crafts.Applies({ professionRecipeID = 300 }), true, "one reagent priced: it speaks")
+    eq(Crafts.Applies({ professionRecipeID = 424242 }), false, "no such recipe")
+end)
+
+check("shippedStrings_formatWithTheirArguments", function()
+    local shipped = {}
+    assert(loadfile(ROOT .. "Locales/enUS.lua"))("EasyFind_Auctionator", shipped)
+    for key, text in pairs(shipped.L) do
+        if key:find("_FMT$") then
+            eq(text:gsub("%%[ds%%]", ""):find("%", 1, true), nil, key .. " has a bare percent sign")
+        end
+    end
+    eq(string.format(shipped.L["CRAFT_SELLS_MANY_FMT"], 2), "2 made sell for, after the 5% cut", "two made")
+end)
+
 print(string.format("%d passed, %d failed", pass, fail))
 if fail > 0 then os.exit(1) end
