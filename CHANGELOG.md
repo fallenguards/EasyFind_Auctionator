@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.1] - 2026-12-26
+
+- Hovering the Save as shopping list button above EasyFind's results now shows what a shopping list is for and which items it would save. At the auction house, hovering Search auction house shows which items it searches (EasyFind 5.18.0).
+
 ## [1.5.0] - 2026-12-25
 
 - Type `@profit` to list the recipes of your own professions that sell for more than their materials cost after the auction house's 5% cut, the most profitable first. The list is empty while Craft cost on recipe rows is toggled off in its settings (retail and WoW Forever, EasyFind 5.17.0).
