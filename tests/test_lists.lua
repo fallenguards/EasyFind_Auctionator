@@ -421,6 +421,23 @@ check("aWholeList_countsWhatTheHouseTakes_eachOnce", function()
     db.listSearch = nil
 end)
 
+-- The button's hover says what a saved list is for and hands over the rows
+-- it takes.
+check("aWholeList_itsHoverSaysWhatItIsForAndWhichItems", function()
+    ListWorld()
+    ns.AtAuctionHouse = function() return false end
+    local tip = listAction.tooltip(ROWS, false)
+    eq(tip.text, "LIST_SAVE_TIP", "away from the house: what the list is for")
+    eq(#tip.rows, 2, "the rows the click takes, as the button counts them")
+    eq(tip.rows[1], ROWS[1])
+    eq(tip.rows[2], ROWS[4])
+    ns.AtAuctionHouse = function() return true end
+    tip = listAction.tooltip(ROWS, false)
+    eq(tip.text, nil, "at the house the button's own words say it")
+    eq(#tip.rows, 2)
+    ns.AtAuctionHouse = function() return false end
+end)
+
 -- The button sat over every search with two items somewhere in it, a
 -- place search and a dungeon's page among them (2026-12-10).
 check("aWholeList_withAnotherKindOfRowInIt_hasNoButton", function()

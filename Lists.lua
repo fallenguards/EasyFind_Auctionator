@@ -717,6 +717,14 @@ function ListSearch.Label(rows)
     return sformat(ns.AtAuctionHouse() and L["LIST_SEARCH_FMT"] or L["LIST_SAVE_FMT"], n)
 end
 
+-- The button's hover: what a saved list is for, over the rows it takes.
+function ListSearch.Tip(rows)
+    if not S.ready then return nil end
+    local picked = {}
+    ListSearch.Items(rows, picked)
+    return { text = not ns.AtAuctionHouse() and L["LIST_SAVE_TIP"] or nil, rows = picked }
+end
+
 local function AddTermsToList(listName, terms, ids)
     local items = HasList(listName) and Items(listName) or {}
     local have, added = {}, 0
@@ -770,5 +778,6 @@ function ListSearch.Click(rows)
 end
 
 if API.RegisterListAction then
-    API.RegisterListAction({ key = KEY, extension = KEY, label = ListSearch.Label, onClick = ListSearch.Click })
+    API.RegisterListAction({ key = KEY, extension = KEY, label = ListSearch.Label, onClick = ListSearch.Click,
+        tooltip = ListSearch.Tip })
 end
