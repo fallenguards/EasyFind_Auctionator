@@ -13,12 +13,12 @@ Auctionator = { API = { v1 = {
     GetDisenchantPriceByItemID = function(_, id) return id == 7005 and 4000 or nil end,
 } } }
 
-local sources, searches, refreshed = {}, {}, {}
+local sources, searches, refreshed, extension = {}, {}, {}, nil
 EasyFind = { API = {
     VERSION = 1,
     MINOR = 13,
     RegisterItemSources = function(id, fn) sources["page:" .. id] = fn end,
-    RegisterExtension = function() end,
+    RegisterExtension = function(def) extension = def end,
     RegisterRowDecorator = function(def) sources["decor:" .. def.id] = def end,
     RegisterPriceSource = function(id, def) sources[id] = def end,
     RegisterAuctionSearch = function(id, fn) searches[id] = fn end,
@@ -125,6 +125,20 @@ check("aRowWithItsOwnLink_thatSuffixsPrice", function()
     local price = sources["decor:auctionator"].text
     eq(price({ itemID = 2592, itemLink = "item:2592" }, "item:2589"), 980, "the row's own link over the base item's")
     eq(price({ itemID = 2589 }, nil), 125, "no link: by the id")
+end)
+
+check("resetToDefault_putsThePagesSwitchesBack", function()
+    local db = EasyFindAuctionatorDB or {}
+    EasyFindAuctionatorDB = db
+    db.rowPrices, db.listSearch, db.craftCost, db.kept = false, false, false, "not a setting"
+    local before = #refreshed
+    extension.resetSettings()
+    eq(db.rowPrices, nil, "prices on rows")
+    eq(db.listSearch, nil, "the list button")
+    eq(db.craftCost, nil, "craft cost")
+    eq(db.kept, "not a setting", "what is no setting stays")
+    eq(#refreshed > before, true, "the shown rows repaint")
+    db.kept = nil
 end)
 
 print(("%d passed, %d failed"):format(pass, fail))

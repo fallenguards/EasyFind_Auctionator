@@ -199,6 +199,12 @@ API.RegisterExtension({
             end)
         craft:SetPoint("TOPLEFT", whole, "BOTTOMLEFT", 0, -4)
     end,
+    resetSettings = function()
+        local db = DB()
+        db.rowPrices, db.listSearch, db.craftCost = nil, nil, nil
+        RefreshRows()
+        if API.RefreshListActions then API.RefreshListActions() end
+    end,
 })
 
 local events = CreateFrame("Frame")
