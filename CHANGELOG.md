@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.2] - 2026-12-28
+
+- "Reset to default" on the settings page now puts the page's settings back. The button was greyed out before.
+
 ## [1.5.1] - 2026-12-26
 
 - Hovering the Save as shopping list button above EasyFind's results now shows what a shopping list is for and which items it would save. At the auction house, hovering Search auction house shows which items it searches (EasyFind 5.18.0).
