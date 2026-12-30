@@ -45,12 +45,13 @@ Auctionator = { API = { v1 = v1 }, Shopping = { ListManager = manager } }
 
 -- EasyFind: the linked-checklist calls recorded; one note.
 local note = {}
-local registered, provider, addTarget, listAction
+local registered, provider, addTarget, listAction, cost
 local stripRefreshes = 0
 EasyFind = { API = {
     VERSION = 1,
     RegisterSearchProvider = function(def) provider = def end,
     RegisterAddTarget = function(def) addTarget = def end,
+    RegisterRowDecorator = function(def) cost = def end,
     RegisterListAction = function(def) listAction = def end,
     RefreshListActions = function() stripRefreshes = stripRefreshes + 1 end,
     RefreshSearchProvider = function() end,
@@ -113,6 +114,27 @@ check("aListOpensAsItsNote", function()
     eq(e[3].line.text, "Dust", "a name the client does not know: its text")
     eq(registered and registered.changed, ns.PushNote, "edits come back to the list")
     eq(registered.category.window, "auctionhouse", "each list note gets the Auction House tag")
+end)
+
+check("aListsRow_saysWhatBuyingItAllCosts", function()
+    local prices = { [2589] = 100, [2592] = 250 }
+    ns.AuctionPrice = function(_, id) return prices[id] end
+    ns.L.LIST_COST_FMT, ns.L.LIST_COST_PARTIAL_FMT, ns.L.CRAFT_PART_FMT = "about %s", "about %s, %d without a price", "%d x %s"
+    local list
+    for _, row in ipairs(provider.rows()) do if row.isList then list = row end end
+    eq(cost.applies(list), true, "a list")
+    eq(cost.applies({ name = "Linen Cloth", listName = "Mats", itemID = 2589 }), false, "never an item on it")
+    eq(cost.subtext(list), "about 2250, 1 without a price", "20 linen and a wool; dust has none")
+    local lines = {}
+    provider.tooltip(list, { SetText = function() end, AddLine = function() end,
+                             AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " | " .. r end })
+    eq(table.concat(lines, ", "), "20 x Linen Cloth | 2000, Wool Cloth | 250, Dust | ")
+    prices = {}
+    eq(cost.subtext(list), nil, "nothing scanned: nothing said")
+    prices = { [2589] = 100 }
+    db.rowPrices = false
+    eq(cost.subtext(list), nil, "\"Price on item rows\" off: no prices here either")
+    db.rowPrices = nil
 end)
 
 check("aLinesAuctionSearch_isTheListsOwnTerm", function()

@@ -411,6 +411,29 @@ local function ListSubtext(n)
     return sformat(L["LIST_SUBTEXT_FMT"], n)
 end
 
+-- What buying the whole list costs at the last scan: the copper, and how
+-- many of its items have no price; nil with none priced.
+local function ListCost(items)
+    local total, missing = 0, 0
+    for i = 1, #items do
+        local term = S.fromString(ADDON, items[i])
+        local id, _, link = ItemOf(term.searchString)
+        local price = id and ns.AuctionPrice(link, id)
+        if price then total = total + price * (term.quantity or 1) else missing = missing + 1 end
+    end
+    if missing == #items then return nil end
+    return total, missing
+end
+
+-- After a list row's own subtext: its cost, read as the row is drawn.
+local function CostText(row)
+    if not S.ready or ns.DB().rowPrices == false then return nil end
+    local total, missing = ListCost(Items(row.listName))
+    if not total then return nil end
+    if missing > 0 then return sformat(L["LIST_COST_PARTIAL_FMT"], ns.Coins(total), missing) end
+    return sformat(L["LIST_COST_FMT"], ns.Coins(total))
+end
+
 -- The create row first: EasyFind's green plus badge (createRow), a click
 -- asks the new list's name.
 local function Rows()
@@ -480,7 +503,9 @@ local function Tooltip(row, tt)
             local term = S.fromString(ADDON, items[i])
             local id, _, link = ItemOf(term.searchString)
             local price = id and ns.AuctionPrice(link, id)
-            tt:AddDoubleLine(term.searchString, price and ns.Coins(price) or "", 1, 1, 1, 1, 1, 1)
+            local count = term.quantity or 1
+            tt:AddDoubleLine(count > 1 and sformat(L["CRAFT_PART_FMT"], count, term.searchString) or term.searchString,
+                price and ns.Coins(price * count) or "", 1, 1, 1, 1, 1, 1)
         end
         if #items > MAX_TOOLTIP_ITEMS then tt:AddLine(sformat(L["TT_MORE_FMT"], #items - MAX_TOOLTIP_ITEMS), 0.7, 0.7, 0.7) end
         return true
@@ -535,6 +560,13 @@ API.RegisterSearchProvider({
     -- Nothing typed: the create row and the lists; a list's name finds its items.
     browse = function(row) return row.isList == true or row.isCreate == true end,
 })
+
+-- The cost beside a list's count. No price slot: that one is an item row's.
+if API.RegisterRowDecorator then
+    API.RegisterRowDecorator({ id = KEY .. "Cost", extension = KEY, label = L["PROVIDER_LABEL"],
+                               applies = function(row) return row.isList == true and row.listName ~= nil end,
+                               subtext = CostText })
+end
 
 -- An item row's name as the client shows it; a list item's own term name.
 local function RowName(row)
