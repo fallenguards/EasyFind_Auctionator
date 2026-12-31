@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.0] - 2026-12-31
+
+- A shopping list in the search now says what buying all of it costs at the prices of your last scan, and how many of its items have no price.
+- A list's tooltip now shows how many of each item the list asks for and the price for that many.
+
 ## [1.5.2] - 2026-12-28
 
 - "Reset to default" on the settings page now puts the page's settings back. The button was greyed out before.
